@@ -1,47 +1,68 @@
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   content: [
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/**/*.{js,ts,jsx,tsx,mdx}",
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: 'class',
   theme: {
     extend: {
-      colors: {
-        background: "#0B0E11",
-        panel: "#12161C",
-        panelAlt: "#161B22",
-        borderDark: "#222A35",
-        recovery: "#4FA8FF",
-        advocate: "#E8944C",
-        supervisor: "#9D72FF",
-        danger: "#FF4D4D",
-        success: "#2ECC71",
-        warning: "#F39C12",
-        muted: "#8B949E",
-        textMain: "#E6EDF3",
-      },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "sans-serif"],
-        heading: ["var(--font-space-grotesk)", "Space Grotesk", "sans-serif"],
-        mono: ["var(--font-jetbrains-mono)", "JetBrains Mono", "monospace"],
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        display: ['"Outfit"', 'sans-serif'],
+      },
+      colors: {
+        brand: {
+          50: '#f5f3ff',
+          100: '#ede9fe',
+          200: '#ddd6fe',
+          300: '#c4b5fd',
+          400: '#a78bfa',
+          500: '#8b5cf6',
+          600: '#7c3aed',
+          700: '#6d28d9',
+          800: '#5b21b6',
+          900: '#4c1d95',
+          950: '#2e1065',
+        },
+        primary: {
+          50: '#eef2ff',
+          100: '#e0e7ff',
+          200: '#c7d2fe',
+          300: '#a5b4fc',
+          400: '#818cf8',
+          500: '#6366f1',
+          600: '#4f46e5',
+          700: '#4338ca',
+          800: '#3730a3',
+          900: '#312e81',
+        }
       },
       animation: {
-        'fade-in': 'fadeIn 150ms ease-out forwards',
-        'fill-bar': 'fillBar 150ms ease-out forwards',
+        'pulse-glow': 'pulseGlow 2.5s infinite ease-in-out',
+        'float': 'float 4s ease-in-out infinite',
+        'wave': 'wave 1.2s ease-in-out infinite',
+        'shimmer': 'shimmer 2s linear infinite',
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0', transform: 'translateY(2px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+        pulseGlow: {
+          '0%, 100%': { transform: 'scale(1)', opacity: '0.8', boxShadow: '0 0 25px rgba(99, 102, 241, 0.4)' },
+          '50%': { transform: 'scale(1.08)', opacity: '1', boxShadow: '0 0 45px rgba(124, 58, 237, 0.7)' },
         },
-        fillBar: {
-          '0%': { width: '0%' },
-          '100%': { width: 'var(--target-width)' },
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        wave: {
+          '0%, 100%': { height: '10px' },
+          '50%': { height: '36px' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
         }
       }
     },
   },
   plugins: [],
-};
+}

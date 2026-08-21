@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#F8FAFC] text-slate-800 font-sans min-h-screen antialiased;
+  }
+}
+
+/* Custom Glassmorphism & UI Accents */
+.glass-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.06), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+}
+
+.glass-card-dark {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+}
+
+.gradient-brand {
+  background: linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+}
+
+.gradient-brand-subtle {
+  background: linear-gradient(135deg, #EEF2FF 0%, #F5F3FF 100%);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Microphone Ripple Rings */
+.mic-ripple {
+  position: absolute;
+  border-radius: 50%;
+  animation: micRipple 2s linear infinite;
+  opacity: 0;
+}
+
+@keyframes micRipple {
+  0% {
+    width: 80px;
+    height: 80px;
+    opacity: 0.8;
+    border: 2px solid rgba(99, 102, 241, 0.8);
+  }
+  100% {
+    width: 220px;
+    height: 220px;
+    opacity: 0;
+    border: 2px solid rgba(124, 58, 237, 0);
+  }
+}
