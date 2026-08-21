@@ -1,0 +1,22 @@
+{
+  "name": "do-vakil",
+  "version": "1.0.0",
+  "description": "Do Vakil: Live Voice Multi-Agent Debt Negotiation with pgvector RAG, Supervisor Ledger, and On-Device Fallback",
+  "scripts": {
+    "server": "npm --prefix server start",
+    "server:dev": "npm --prefix server run dev",
+    "client": "npm --prefix client run dev",
+    "eval": "node eval.js",
+    "build": "npm --prefix client run build"
+  },
+  "keywords": [
+    "multi-agent",
+    "voice-negotiation",
+    "gemini",
+    "pgvector",
+    "transformers-js",
+    "do-vakil"
+  ],
+  "author": "",
+  "license": "ISC"
+}
