@@ -10,6 +10,9 @@ node_modules/
 # Build
 dist/
 build/
+client/.next/
+client/.next-dev/
+client/tsconfig.tsbuildinfo
 
 # Logs
 *.log

@@ -1,10 +1,51 @@
 import express from 'express';
 import { runNegotiation, addSubscriber, submitHumanAdvocateTurn } from '../negotiation.js';
-import { getTurnsByCallId, saveTurn, getAllPolicies, searchPolicies } from '../db.js';
+import { getTurnsByCallId, saveTurn, getAllPolicies } from '../db.js';
 import { evaluateTranscript } from '../agents/supervisor.js';
 import { logCost, getCostSummary } from '../costTracker.js';
+import { loginUser, loginWithGoogle, registerUser, sendResetEmail, verifyToken } from '../auth.js';
 
 export const apiRouter = express.Router();
+
+function handleAuthResponse(res, fn) {
+  try {
+    const result = fn();
+    if (result?.then) {
+      result
+        .then((data) => res.json({ success: true, ...data }))
+        .catch((err) => res.status(err.status || 500).json({ success: false, error: err.message }));
+      return;
+    }
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+}
+
+apiRouter.post('/auth/register', (req, res) => {
+  handleAuthResponse(res, () => registerUser(req.body || {}));
+});
+
+apiRouter.post('/auth/login', (req, res) => {
+  handleAuthResponse(res, () => loginUser(req.body || {}));
+});
+
+apiRouter.post('/auth/google', (req, res) => {
+  handleAuthResponse(res, () => loginWithGoogle(req.body || {}));
+});
+
+apiRouter.post('/auth/forgot-password', (req, res) => {
+  handleAuthResponse(res, () => sendResetEmail(req.body || {}));
+});
+
+apiRouter.get('/auth/me', (req, res) => {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const user = verifyToken(token);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Session expired. Please sign in again.' });
+  }
+  res.json({ success: true, user });
+});
 
 // 1. POST /api/negotiate/start
 apiRouter.post('/negotiate/start', async (req, res) => {
@@ -182,4 +223,3 @@ apiRouter.post('/eval/run', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-
