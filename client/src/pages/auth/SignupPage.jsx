@@ -3,6 +3,8 @@ import { Mic, Eye, EyeOff, Lock, Mail, User, ArrowRight, Check, X, ShieldCheck }
 import { useAuth } from '../../context/AuthContext';
 import { signInWithGoogleViaFirebase } from '../../config/firebase';
 
+import { sendVerificationOtpEmail } from '../../services/emailjs';
+
 export default function SignupPage({ onNavigate }) {
   const { register, googleLogin } = useAuth();
   const [name, setName] = useState('');
@@ -38,11 +40,23 @@ export default function SignupPage({ onNavigate }) {
 
     setLoading(true);
     try {
-      const res = await register(name.trim(), email.trim(), password);
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanName = name.trim();
+
+      const res = await register(cleanName, cleanEmail, password);
       if (!res.success) {
         setError(res.error || 'Failed to create account.');
       } else {
-        onNavigate('verify-email');
+        // Dispatch OTP directly to user's email via EmailJS template
+        if (res.otpCode) {
+          await sendVerificationOtpEmail({
+            to_name: cleanName,
+            to_email: cleanEmail,
+            otp_code: res.otpCode,
+          });
+        }
+
+        onNavigate('verify-email', { email: cleanEmail, name: cleanName });
       }
     } catch (err) {
       setError('Registration network error. Please try again.');

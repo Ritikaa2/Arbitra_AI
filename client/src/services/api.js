@@ -69,11 +69,20 @@ export const api = {
     return res.json();
   },
 
-  async verifyEmail(code) {
+  async verifyEmail(code, email) {
     const res = await fetch(`${API_BASE}/auth/verify-email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify({ code })
+      body: JSON.stringify({ code, email })
+    });
+    return res.json();
+  },
+
+  async resendVerificationOtp(email) {
+    const res = await fetch(`${API_BASE}/auth/resend-verification-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ email })
     });
     return res.json();
   },

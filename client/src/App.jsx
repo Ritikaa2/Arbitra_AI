@@ -247,7 +247,7 @@ function AppContent() {
             {currentView === 'signup' && <SignupPage onNavigate={navigateTo} />}
             {currentView === 'forgot-password' && <ForgotPasswordPage onNavigate={navigateTo} />}
             {currentView === 'reset-password' && <ResetPasswordPage onNavigate={navigateTo} navParams={navParams} />}
-            {currentView === 'verify-email' && <EmailVerificationModal onNavigate={navigateTo} />}
+            {currentView === 'verify-email' && <EmailVerificationModal onNavigate={navigateTo} navParams={navParams} />}
           </main>
         </div>
       )}

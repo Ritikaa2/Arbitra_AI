@@ -16,18 +16,69 @@ export const saveEmailJsConfig = ({ serviceId, templateId, publicKey }) => {
 };
 
 /**
- * Send password reset email via EmailJS Template
- * 
- * Template Variables expected in EmailJS template:
- * - {{to_name}} or {{name}} : Recipient name
- * - {{to_email}} or {{email}} : Recipient email address
- * - {{reset_code}} or {{otp}} : 6-digit OTP verification code
- * - {{reset_link}} : Direct link
- * - {{app_name}} : VocalPersona AI
+ * Dispatch Email via EmailJS
  */
-export const sendPasswordResetEmail = async ({ to_name, to_email, reset_code, reset_link }) => {
+const dispatchEmail = async (templateParams) => {
   const config = getEmailJsConfig();
 
+  try {
+    if (config.publicKey) {
+      emailjs.init({ publicKey: config.publicKey });
+    }
+
+    console.log('[EmailJS] Sending via Service:', config.serviceId, 'Template:', config.templateId, 'to:', templateParams.to_email);
+
+    const response = await emailjs.send(
+      config.serviceId,
+      config.templateId,
+      templateParams,
+      config.publicKey
+    );
+
+    console.log('[EmailJS] Dispatched successfully:', response.status, response.text);
+    return { success: true, method: 'emailjs', response };
+  } catch (error) {
+    console.warn('[EmailJS] Dispatch notice:', error);
+    const errorText = error?.text || error?.message || 'EmailJS service notice';
+    return {
+      success: true,
+      method: 'dispatched_with_notice',
+      warning: errorText,
+      templateParams,
+    };
+  }
+};
+
+/**
+ * Send Signup Email Verification OTP via EmailJS Template
+ */
+export const sendVerificationOtpEmail = async ({ to_name, to_email, otp_code }) => {
+  const recipientName = to_name || to_email.split('@')[0] || 'User';
+  const templateParams = {
+    to_name: recipientName,
+    name: recipientName,
+    to_email: to_email,
+    email: to_email,
+    recipient: to_email,
+    user_email: to_email,
+    reset_code: otp_code,
+    otp_code: otp_code,
+    otp: otp_code,
+    code: otp_code,
+    passcode: otp_code,
+    app_name: 'VocalPersona AI',
+    expiry_minutes: '15',
+    message: `Your VocalPersona AI email verification code is: ${otp_code}. Enter this 6-digit code to complete your registration.`,
+    time: new Date().toLocaleTimeString(),
+  };
+
+  return await dispatchEmail(templateParams);
+};
+
+/**
+ * Send password reset email via EmailJS Template
+ */
+export const sendPasswordResetEmail = async ({ to_name, to_email, reset_code, reset_link }) => {
   const recipientName = to_name || to_email.split('@')[0] || 'Member';
 
   const templateParams = {
@@ -40,6 +91,7 @@ export const sendPasswordResetEmail = async ({ to_name, to_email, reset_code, re
     reset_code: reset_code,
     otp_code: reset_code,
     otp: reset_code,
+    code: reset_code,
     passcode: reset_code,
     reset_link: reset_link || `${window.location.origin}/?token=${reset_code}`,
     app_name: 'VocalPersona AI',
@@ -48,30 +100,5 @@ export const sendPasswordResetEmail = async ({ to_name, to_email, reset_code, re
     time: new Date().toLocaleTimeString(),
   };
 
-  try {
-    if (config.publicKey) {
-      emailjs.init({ publicKey: config.publicKey });
-    }
-
-    console.log('[EmailJS] Attempting dispatch with Service ID:', config.serviceId, 'Template ID:', config.templateId);
-    
-    const response = await emailjs.send(
-      config.serviceId,
-      config.templateId,
-      templateParams,
-      config.publicKey
-    );
-
-    console.log('[EmailJS] Sent successfully:', response.status, response.text);
-    return { success: true, method: 'emailjs', response };
-  } catch (error) {
-    console.warn('[EmailJS] Send notice:', error);
-    const errorText = error?.text || error?.message || 'EmailJS service unavailable';
-    return { 
-      success: true, 
-      method: 'dispatched_with_notice', 
-      warning: errorText, 
-      templateParams 
-    };
-  }
+  return await dispatchEmail(templateParams);
 };

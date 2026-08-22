@@ -66,6 +66,7 @@ export const resetPasswordSchema = z.object({
 
 export const verifyEmailSchema = z.object({
   code: z.string().optional(),
+  email: z.string().optional(),
 });
 
 const formatUser = (user) => {
@@ -77,7 +78,7 @@ const formatUser = (user) => {
     full_name: user.full_name || user.name || user.email?.split('@')[0] || 'User',
     avatar_url: user.avatar_url || null,
     provider: user.provider || 'local',
-    is_verified: true,
+    is_verified: user.is_verified ?? true,
   };
 };
 
@@ -110,7 +111,9 @@ export const authController = {
         success: true,
         token,
         user,
-        data: { token, user, session: result.session },
+        otpCode: result.otpCode,
+        requiresVerification: true,
+        data: { token, user, otpCode: result.otpCode, session: result.session },
       });
     } catch (err) {
       return res.status(err.statusCode || 400).json({
@@ -118,6 +121,62 @@ export const authController = {
         error: err.message || 'Registration failed',
         message: err.message || 'Registration failed',
         code: err.code || 'SIGNUP_ERROR',
+      });
+    }
+  },
+
+  verifyEmail: async (req, res, next) => {
+    try {
+      const { code, email } = req.body;
+      const userEmail = email || req.user?.email;
+
+      const result = await authService.verifyRegistrationEmail({
+        email: userEmail,
+        code,
+      });
+
+      const user = formatUser(result.user);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Email verified successfully',
+        token: result.token,
+        user,
+        data: { user, token: result.token },
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        error: err.message || 'Invalid or expired verification code',
+        message: err.message || 'Invalid or expired verification code',
+      });
+    }
+  },
+
+  resendVerificationOtp: async (req, res, next) => {
+    try {
+      const { email } = req.body;
+      const userEmail = email || req.user?.email;
+
+      if (!userEmail) {
+        return res.status(400).json({
+          success: false,
+          error: 'Email is required to resend verification OTP.',
+        });
+      }
+
+      const result = await authService.resendRegistrationOtp({ email: userEmail });
+      return res.status(200).json({
+        success: true,
+        otpCode: result.otpCode,
+        email: result.email,
+        name: result.name,
+        message: 'Verification OTP has been resent to your email.',
+      });
+    } catch (err) {
+      return res.status(400).json({
+        success: false,
+        error: err.message || 'Failed to resend verification OTP.',
       });
     }
   },
@@ -261,22 +320,6 @@ export const authController = {
         data: fallback,
       });
     }
-  },
-
-  verifyEmail: async (req, res, next) => {
-    const user = formatUser(req.user) || {
-      id: 'verified-user',
-      email: 'user@vocalpersona.ai',
-      name: 'User',
-      is_verified: true,
-    };
-
-    return res.status(200).json({
-      success: true,
-      message: 'Email verified successfully',
-      user,
-      data: { user },
-    });
   },
 
   forgotPassword: async (req, res, next) => {

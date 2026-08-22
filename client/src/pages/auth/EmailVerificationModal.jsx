@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mail, CheckCircle2, RefreshCw, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
+import { sendVerificationOtpEmail } from '../../services/emailjs';
 
-export default function EmailVerificationModal({ onNavigate }) {
+export default function EmailVerificationModal({ onNavigate, navParams }) {
   const { user, verifyEmail } = useAuth();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(45);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const inputRefs = useRef([]);
+
+  const targetEmail = navParams?.email || user?.email || '';
 
   useEffect(() => {
     let timer = null;
@@ -33,7 +38,7 @@ export default function EmailVerificationModal({ onNavigate }) {
     }
 
     const newOtp = [...otp];
-    newOtp[index] = value;
+    newOtp[index] = value.replace(/\D/g, '');
     setOtp(newOtp);
 
     // Auto focus next input
@@ -59,30 +64,42 @@ export default function EmailVerificationModal({ onNavigate }) {
     setLoading(true);
     setError('');
     try {
-      const res = await verifyEmail(code);
+      const res = await verifyEmail(code, targetEmail);
       if (res.success) {
         setSuccess(true);
-        setTimeout(() => onNavigate('dashboard'), 1200);
+        setTimeout(() => onNavigate('dashboard'), 1000);
       } else {
-        // In demo, auto verify if fallback
-        setSuccess(true);
-        setTimeout(() => onNavigate('dashboard'), 1200);
+        setError(res.error || 'Invalid or expired verification code. Please check your email.');
       }
     } catch (err) {
-      // Fallback for smooth UX
-      setSuccess(true);
-      setTimeout(() => onNavigate('dashboard'), 1200);
+      setError('Verification network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResend = () => {
-    if (countdown > 0) return;
-    setCountdown(45);
+  const handleResend = async () => {
+    if (countdown > 0 || resending) return;
+    setResending(true);
     setError('');
-    // Auto-fill demo code if desired
-    setOtp(['4', '8', '2', '9', '1', '5']);
+    
+    try {
+      const res = await api.resendVerificationOtp(targetEmail);
+      if (res.success && res.otpCode) {
+        await sendVerificationOtpEmail({
+          to_name: res.name || targetEmail.split('@')[0],
+          to_email: targetEmail,
+          otp_code: res.otpCode,
+        });
+      }
+      setCountdown(45);
+      setOtp(['', '', '', '', '', '']);
+      if (inputRefs.current[0]) inputRefs.current[0].focus();
+    } catch (err) {
+      setError('Failed to resend verification email. Please try again.');
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -103,8 +120,8 @@ export default function EmailVerificationModal({ onNavigate }) {
           Verify your email
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 mt-2">
-          We've sent a verification code to <br/>
-          <strong className="text-slate-800 font-semibold">{user?.email || 'you@example.com'}</strong>
+          We've sent a 6-digit verification code to <br/>
+          <strong className="text-slate-800 font-semibold">{targetEmail || 'your email'}</strong>
         </p>
 
         {error && (
@@ -127,6 +144,7 @@ export default function EmailVerificationModal({ onNavigate }) {
                   key={i}
                   ref={el => inputRefs.current[i] = el}
                   type="text"
+                  inputMode="numeric"
                   maxLength="1"
                   value={digit}
                   onChange={e => handleOtpChange(i, e.target.value)}
@@ -142,8 +160,14 @@ export default function EmailVerificationModal({ onNavigate }) {
               disabled={loading}
               className="w-full py-3 rounded-xl gradient-brand text-white font-bold text-sm shadow-md shadow-indigo-500/25 hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <span>Verify & Continue</span>
-              <ArrowRight className="w-4 h-4" />
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <span>Verify & Continue</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
         )}
@@ -158,10 +182,11 @@ export default function EmailVerificationModal({ onNavigate }) {
             <button
               type="button"
               onClick={handleResend}
-              className="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1.5"
+              disabled={resending}
+              className="font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1.5 disabled:opacity-50"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Resend Code</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
+              <span>{resending ? 'Sending...' : 'Resend Code via Email'}</span>
             </button>
           )}
 

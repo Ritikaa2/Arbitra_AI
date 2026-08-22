@@ -9,7 +9,7 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
 } from '../controllers/auth.controller.js';
-import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
+import { optionalAuthenticate } from '../middleware/auth.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { authLimiter } from '../middleware/rateLimit.middleware.js';
 
@@ -19,14 +19,15 @@ const router = Router();
 router.post('/signup', authLimiter, validate({ body: signupSchema }), authController.signup);
 router.post('/register', authLimiter, validate({ body: signupSchema }), authController.signup);
 
+// Email Verification & OTP Resend
+router.post('/verify-email', optionalAuthenticate, authController.verifyEmail);
+router.post('/resend-verification-otp', authLimiter, authController.resendVerificationOtp);
+
 // Login & Social Logins
 router.post('/login', authLimiter, validate({ body: loginSchema }), authController.login);
 router.post('/google', authController.googleLogin);
 router.post('/apple', authController.appleLogin);
 router.post('/guest-login', authController.guestLogin);
-
-// Email Verification
-router.post('/verify-email', optionalAuthenticate, validate({ body: verifyEmailSchema }), authController.verifyEmail);
 
 // User Profile
 router.get('/me', optionalAuthenticate, authController.getMe);

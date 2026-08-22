@@ -83,10 +83,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const verifyEmail = async (code) => {
-    const res = await api.verifyEmail(code);
-    if (res.success && user) {
-      setUser({ ...user, is_verified: true });
+  const verifyEmail = async (code, email) => {
+    const res = await api.verifyEmail(code, email);
+    if (res.success) {
+      if (res.token) {
+        localStorage.setItem('vocalpersona_token', res.token);
+        setToken(res.token);
+      }
+      if (res.user) {
+        setUser(res.user);
+      }
     }
     return res;
   };
