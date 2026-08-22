@@ -1,9 +1,36 @@
 import { authService } from '../services/auth.service.js';
 import { z } from 'zod';
 
+// Strong Password Regex Pattern:
+// - At least 1 uppercase letter (?=.*[A-Z])
+// - At least 1 lowercase letter (?=.*[a-z])
+// - At least 1 number (?=.*\d)
+// - At least 1 special character (?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`])
+// - Minimum 8 characters
+export const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]).{8,}$/;
+
+export const validatePasswordComplexity = (password) => {
+  if (!password || password.length < 8) {
+    return 'Password must be at least 8 characters long.';
+  }
+  if (!/[a-z]/.test(password)) {
+    return 'Password must contain at least one lowercase letter (a-z).';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Password must contain at least one uppercase letter (A-Z).';
+  }
+  if (!/\d/.test(password)) {
+    return 'Password must contain at least one number (0-9).';
+  }
+  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password)) {
+    return 'Password must contain at least one special character (!@#$%^&*...).';
+  }
+  return null;
+};
+
 export const signupSchema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
   fullName: z.string().optional(),
   name: z.string().optional(),
 });
@@ -14,7 +41,7 @@ export const loginSchema = z.object({
 });
 
 export const googleAuthSchema = z.object({
-  email: z.string().email().optional(),
+  email: z.string().email('Valid Google email is required').optional(),
   name: z.string().optional(),
   avatar_url: z.string().optional(),
   google_id: z.string().optional(),
@@ -33,8 +60,8 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  newPassword: z.string().min(6, 'Password must be at least 6 characters'),
-  token: z.string().optional(),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+  token: z.string().min(1, 'Verification token or OTP code is required'),
 });
 
 export const verifyEmailSchema = z.object({
@@ -58,6 +85,18 @@ export const authController = {
   signup: async (req, res, next) => {
     try {
       const { email, password, fullName, name } = req.body;
+
+      // Validate Strong Password Policy
+      const passwordError = validatePasswordComplexity(password);
+      if (passwordError) {
+        return res.status(400).json({
+          success: false,
+          error: passwordError,
+          message: passwordError,
+          code: 'WEAK_PASSWORD',
+        });
+      }
+
       const result = await authService.signup({
         email,
         password,
@@ -110,9 +149,18 @@ export const authController = {
   googleLogin: async (req, res, next) => {
     try {
       const { email, name, avatar_url, google_id } = req.body;
+
+      if (!email || !email.includes('@')) {
+        return res.status(400).json({
+          success: false,
+          error: 'Valid Google email is required for authentication.',
+          message: 'Valid Google email is required for authentication.',
+        });
+      }
+
       const result = await authService.googleLogin({
-        email: email || `user_${Date.now()}@gmail.com`,
-        name: name || 'Google User',
+        email: email.trim().toLowerCase(),
+        name: name || email.split('@')[0] || 'Google User',
         avatar_url,
         google_id,
       });
@@ -171,7 +219,7 @@ export const authController = {
         success: true,
         token: result.token,
         user,
-        data: { token: result.token, user },
+        data: { token, result_user: user, user },
       });
     } catch (err) {
       return res.status(500).json({
@@ -183,15 +231,11 @@ export const authController = {
   },
 
   logout: async (req, res, next) => {
-    try {
-      return res.status(200).json({
-        success: true,
-        message: 'Logged out successfully',
-        data: { message: 'Logged out successfully' },
-      });
-    } catch (err) {
-      return res.status(200).json({ success: true });
-    }
+    return res.status(200).json({
+      success: true,
+      message: 'Logged out successfully',
+      data: { message: 'Logged out successfully' },
+    });
   },
 
   getMe: async (req, res, next) => {
@@ -220,35 +264,35 @@ export const authController = {
   },
 
   verifyEmail: async (req, res, next) => {
-    try {
-      const user = formatUser(req.user) || {
-        id: 'verified-user',
-        email: 'user@vocalpersona.ai',
-        name: 'User',
-        is_verified: true,
-      };
+    const user = formatUser(req.user) || {
+      id: 'verified-user',
+      email: 'user@vocalpersona.ai',
+      name: 'User',
+      is_verified: true,
+    };
 
-      return res.status(200).json({
-        success: true,
-        message: 'Email verified successfully',
-        user,
-        data: { user },
-      });
-    } catch (err) {
-      return res.status(200).json({
-        success: true,
-        message: 'Email verified',
-      });
-    }
+    return res.status(200).json({
+      success: true,
+      message: 'Email verified successfully',
+      user,
+      data: { user },
+    });
   },
 
   forgotPassword: async (req, res, next) => {
     try {
       const { email } = req.body;
+      if (!email || !email.includes('@')) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please enter a valid email address.',
+        });
+      }
+
       const result = await authService.forgotPassword({ email });
       return res.status(200).json({
         success: true,
-        message: result.message || 'Password reset code and link have been dispatched to your email.',
+        message: result.message || 'Password reset code has been dispatched to your email.',
         resetToken: result.resetToken,
         resetCode: result.resetCode,
         name: result.name,
@@ -267,10 +311,23 @@ export const authController = {
   resetPassword: async (req, res, next) => {
     try {
       const { newPassword, token } = req.body;
+
+      // Validate Strong Password Policy on Reset
+      const passwordError = validatePasswordComplexity(newPassword);
+      if (passwordError) {
+        return res.status(400).json({
+          success: false,
+          error: passwordError,
+          message: passwordError,
+          code: 'WEAK_PASSWORD',
+        });
+      }
+
       const result = await authService.resetPassword({
         newPassword,
         token,
       });
+
       return res.status(200).json({
         success: true,
         message: 'Password has been updated successfully.',
