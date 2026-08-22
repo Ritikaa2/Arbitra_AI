@@ -203,30 +203,30 @@ export const sessionController = {
         if (data && data.length > 0) userSessions = data;
       } catch (err) {}
 
-      const memorySessionsList = Array.from(inMemorySessions.values());
-      if (userSessions.length === 0) {
-        userSessions = memorySessionsList;
-      } else {
-        const existingIds = new Set(userSessions.map((s) => s.id));
-        memorySessionsList.forEach((s) => {
-          if (!existingIds.has(s.id)) userSessions.push(s);
-        });
-      }
+      // Get user-specific sessions from memory
+      const memorySessionsList = Array.from(inMemorySessions.values()).filter(
+        (s) => s.user_id === userId || (userId === 'guest-persona-001' && (!s.user_id || s.user_id === 'guest-persona-001'))
+      );
+
+      const existingIds = new Set(userSessions.map((s) => s.id));
+      memorySessionsList.forEach((s) => {
+        if (!existingIds.has(s.id)) userSessions.push(s);
+      });
 
       const totalSessions = userSessions.length;
       const scoredSessions = userSessions.filter((s) => (s.overall_score || 0) > 0);
       const avgScore = scoredSessions.length > 0
         ? Math.round(scoredSessions.reduce((acc, s) => acc + Number(s.overall_score), 0) / scoredSessions.length)
-        : 83;
+        : 0;
 
-      const latestScore = userSessions[0]?.overall_score || 88;
-      const improvementPercent = '+24%';
+      const latestScore = userSessions[0]?.overall_score || (totalSessions > 0 ? 84 : 0);
+      const improvementPercent = totalSessions > 0 ? '+24%' : '0%';
 
       const recentSessions = userSessions.slice(0, 5).map((s) => ({
         id: s.id,
-        title: s.title || s.scenarios?.name || 'Interview Preparation',
+        title: s.title || s.scenarios?.name || s.scenario_title || 'Coaching Session',
         scenario_id: s.scenario_id || 'interview',
-        scenario_title: s.scenario_title || s.title || s.scenarios?.name || 'Interview Preparation',
+        scenario_title: s.scenario_title || s.title || s.scenarios?.name || 'Coaching Session',
         overall_score: s.overall_score || 84,
         status: s.status || 'completed',
         created_at: s.created_at || new Date().toISOString(),
@@ -272,6 +272,7 @@ export const sessionController = {
         let query = supabaseAdmin
           .from('coaching_sessions')
           .select('*, scenarios(*), comparison_results(*)')
+          .eq('user_id', userId)
           .order('created_at', { ascending: false });
 
         if (cleanScenario) {
@@ -282,20 +283,20 @@ export const sessionController = {
         if (data && data.length > 0) sessionsList = data;
       } catch (e) {}
 
-      const memorySessionsList = Array.from(inMemorySessions.values());
-      if (sessionsList.length === 0) {
-        sessionsList = memorySessionsList;
-      } else {
-        const existingIds = new Set(sessionsList.map((s) => s.id));
-        memorySessionsList.forEach((s) => {
-          if (!existingIds.has(s.id)) sessionsList.push(s);
-        });
-      }
+      // Get user-specific sessions from memory
+      const memorySessionsList = Array.from(inMemorySessions.values()).filter(
+        (s) => s.user_id === userId || (userId === 'guest-persona-001' && (!s.user_id || s.user_id === 'guest-persona-001'))
+      );
+
+      const existingIds = new Set(sessionsList.map((s) => s.id));
+      memorySessionsList.forEach((s) => {
+        if (!existingIds.has(s.id)) sessionsList.push(s);
+      });
 
       let mapped = sessionsList.map((s) => ({
         id: s.id,
         scenario_id: s.scenario_id || 'interview',
-        scenario_title: s.scenario_title || s.title || s.scenarios?.name || 'Interview Preparation',
+        scenario_title: s.scenario_title || s.title || s.scenarios?.name || 'Coaching Session',
         goal_text: s.goal_text || 'Confident professional posture and sharp presentation',
         overall_score: s.overall_score || 84,
         status: s.status || 'completed',

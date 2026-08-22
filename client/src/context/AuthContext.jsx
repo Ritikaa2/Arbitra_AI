@@ -37,6 +37,26 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const googleLogin = async (googlePayload = {}) => {
+    const res = await api.googleLogin(googlePayload);
+    if (res.success) {
+      localStorage.setItem('vocalpersona_token', res.token);
+      setToken(res.token);
+      setUser(res.user);
+    }
+    return res;
+  };
+
+  const appleLogin = async (applePayload = {}) => {
+    const res = await api.appleLogin(applePayload);
+    if (res.success) {
+      localStorage.setItem('vocalpersona_token', res.token);
+      setToken(res.token);
+      setUser(res.user);
+    }
+    return res;
+  };
+
   const register = async (name, email, password) => {
     const res = await api.register(name, email, password);
     if (res.success) {
@@ -72,7 +92,20 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, guestLogin, logout, verifyEmail }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        login,
+        googleLogin,
+        appleLogin,
+        register,
+        guestLogin,
+        logout,
+        verifyEmail,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

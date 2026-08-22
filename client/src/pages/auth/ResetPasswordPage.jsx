@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, CheckCircle2, ArrowLeft, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Lock, Eye, EyeOff, CheckCircle2, ArrowLeft, ShieldCheck, ArrowRight, Key } from 'lucide-react';
 import { api } from '../../services/api';
 
 export default function ResetPasswordPage({ onNavigate, navParams }) {
-  const token = navParams?.token || 'demo-reset-token';
+  const initialToken = navParams?.token || '';
+  const [token, setToken] = useState(initialToken);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -14,6 +15,11 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!token.trim()) {
+      setError('Please enter your 6-digit OTP code or reset token.');
+      return;
+    }
 
     if (newPassword.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -27,7 +33,7 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
 
     setLoading(true);
     try {
-      const res = await api.resetPassword(token, newPassword);
+      const res = await api.resetPassword(token.trim(), newPassword);
       if (res.success) {
         setSuccess(true);
       } else {
@@ -50,7 +56,7 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
+          <span>Back to Login</span>
         </button>
 
         {/* Lock Illustration Icon */}
@@ -59,10 +65,10 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
             <ShieldCheck className="w-8 h-8 stroke-[1.5]" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight font-display">
-            Reset your password 🔐
+            Set New Password 🔐
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-2">
-            Create a new strong password for your account.
+            Enter your OTP code and create a new secure password.
           </p>
         </div>
 
@@ -73,7 +79,7 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
         )}
 
         {success ? (
-          <div className="text-center space-y-4 py-3">
+          <div className="text-center space-y-4 py-3 animate-fadeIn">
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-sm font-semibold flex items-center gap-2 justify-center">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               Password updated successfully!
@@ -88,6 +94,24 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* OTP Code Input */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                6-Digit Reset Code (OTP) / Token
+              </label>
+              <div className="relative">
+                <Key className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="e.g. 123456"
+                  required
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 New Password
@@ -98,7 +122,7 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
+                  placeholder="Enter new password (min 6 chars)"
                   required
                   className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"
                 />
@@ -137,7 +161,7 @@ export default function ResetPasswordPage({ onNavigate, navParams }) {
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                <span>Reset Password</span>
+                <span>Update Password</span>
               )}
             </button>
           </form>

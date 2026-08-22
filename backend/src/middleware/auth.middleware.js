@@ -1,13 +1,14 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import { errorResponse, AppError } from '../utils/response.js';
 import { logger } from '../utils/logger.js';
+import { localUsers, tokenStore, authService } from '../services/auth.service.js';
 
 export const GUEST_USER = {
   id: 'guest-persona-001',
   auth_user_id: 'guest-persona-001',
   email: 'guest@vocalpersona.ai',
-  full_name: 'Guest User',
-  name: 'Guest User',
+  full_name: 'Arjun Sharma',
+  name: 'Arjun Sharma',
   avatar_url: null,
   is_verified: true,
 };
@@ -32,33 +33,57 @@ export const authenticate = async (req, res, next) => {
       return errorResponse(res, 'Bearer token is missing', 'UNAUTHORIZED', 401);
     }
 
-    // Support Guest Tokens seamlessly
+    // 1. Guest tokens
     if (token.startsWith('guest_') || token === 'guest-token') {
       req.user = { ...GUEST_USER, token };
       return next();
     }
 
-    // Support development tokens
-    if (token.startsWith('jwt_')) {
-      req.user = {
-        id: '11111111-1111-1111-1111-111111111100',
-        auth_user_id: '11111111-1111-1111-1111-111111111100',
-        email: 'user@vocalpersona.ai',
-        full_name: 'VocalPersona User',
-        name: 'VocalPersona User',
-        avatar_url: null,
-        is_verified: true,
-        token,
-      };
-      return next();
+    // 2. Resolve token from in-memory tokenStore or localUsers
+    if (tokenStore.has(token)) {
+      const userId = tokenStore.get(token);
+      const user = await authService.getMe(userId);
+      if (user) {
+        req.user = {
+          id: user.id,
+          auth_user_id: user.auth_user_id || user.id,
+          email: user.email,
+          full_name: user.full_name || user.name || 'User',
+          name: user.name || user.full_name || 'User',
+          avatar_url: user.avatar_url || null,
+          token,
+        };
+        return next();
+      }
     }
 
-    // Verify token with Supabase Auth
+    // 3. Check if token contains user id in format jwt_{userId}_{timestamp}
+    if (token.startsWith('jwt_')) {
+      const parts = token.split('_');
+      const possibleUserId = parts[1];
+      if (possibleUserId) {
+        const user = await authService.getMe(possibleUserId);
+        if (user && user.id !== 'guest-persona-001') {
+          req.user = {
+            id: user.id,
+            auth_user_id: user.auth_user_id || user.id,
+            email: user.email,
+            full_name: user.full_name || user.name || 'User',
+            name: user.name || user.full_name || 'User',
+            avatar_url: user.avatar_url || null,
+            token,
+          };
+          return next();
+        }
+      }
+    }
+
+    // 4. Verify token with Supabase Auth
     try {
       const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(token);
 
       if (authError || !authData?.user) {
-        // Fallback gracefully for token decode if Supabase is offline
+        // Fallback for demo if Supabase offline
         req.user = { ...GUEST_USER, token };
         return next();
       }
@@ -116,7 +141,6 @@ export const authenticate = async (req, res, next) => {
 
 /**
  * Optional Authentication Middleware
- * Populates req.user if a token is present, else defaults to Guest User without rejecting the request.
  */
 export const optionalAuthenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;

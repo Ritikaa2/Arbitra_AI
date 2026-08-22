@@ -306,13 +306,18 @@ function AppContent() {
 
                 <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block"></div>
 
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full gradient-brand text-white font-bold text-xs flex items-center justify-center shadow-sm">
-                    {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full gradient-brand text-white font-bold text-xs flex items-center justify-center shadow-sm flex-shrink-0">
+                    {user?.name ? user.name.charAt(0).toUpperCase() : (user?.email ? user.email.charAt(0).toUpperCase() : 'U')}
                   </div>
-                  <span className="text-xs font-bold text-slate-800 hidden sm:inline-block max-w-[120px] truncate">
-                    {user?.name || 'Arjun'}
-                  </span>
+                  <div className="hidden sm:flex flex-col text-left max-w-[180px] overflow-hidden">
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {user?.name || user?.email?.split('@')[0] || 'User'}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium truncate" title={user?.email}>
+                      {user?.email}
+                    </span>
+                  </div>
                   <button
                     onClick={logout}
                     title="Log out"

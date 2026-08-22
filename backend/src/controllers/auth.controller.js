@@ -13,6 +13,21 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const googleAuthSchema = z.object({
+  email: z.string().email().optional(),
+  name: z.string().optional(),
+  avatar_url: z.string().optional(),
+  google_id: z.string().optional(),
+  credential: z.string().optional(),
+});
+
+export const appleAuthSchema = z.object({
+  email: z.string().email().optional(),
+  name: z.string().optional(),
+  apple_id: z.string().optional(),
+  credential: z.string().optional(),
+});
+
 export const forgotPasswordSchema = z.object({
   email: z.string().email('Invalid email address'),
 });
@@ -34,6 +49,7 @@ const formatUser = (user) => {
     name: user.name || user.full_name || user.email?.split('@')[0] || 'User',
     full_name: user.full_name || user.name || user.email?.split('@')[0] || 'User',
     avatar_url: user.avatar_url || null,
+    provider: user.provider || 'local',
     is_verified: true,
   };
 };
@@ -49,7 +65,7 @@ export const authController = {
       });
 
       const user = formatUser(result.user);
-      const token = result.token || result.session?.access_token || `jwt_${Date.now()}`;
+      const token = result.token;
 
       return res.status(201).json({
         success: true,
@@ -73,7 +89,7 @@ export const authController = {
       const result = await authService.login({ email, password });
 
       const user = formatUser(result.user);
-      const token = result.token || result.session?.access_token || `jwt_${Date.now()}`;
+      const token = result.token;
 
       return res.status(200).json({
         success: true,
@@ -91,23 +107,71 @@ export const authController = {
     }
   },
 
-  guestLogin: async (req, res, next) => {
+  googleLogin: async (req, res, next) => {
     try {
-      const guestUser = {
-        id: 'guest-persona-001',
-        email: 'guest@vocalpersona.ai',
-        name: 'Guest Professional',
-        full_name: 'Guest Professional',
-        is_verified: true,
-        avatar_url: null,
-      };
-      const token = `guest_jwt_${Date.now()}`;
+      const { email, name, avatar_url, google_id } = req.body;
+      const result = await authService.googleLogin({
+        email: email || `user_${Date.now()}@gmail.com`,
+        name: name || 'Google User',
+        avatar_url,
+        google_id,
+      });
+
+      const user = formatUser(result.user);
+      const token = result.token;
 
       return res.status(200).json({
         success: true,
         token,
-        user: guestUser,
-        data: { token, user: guestUser },
+        user,
+        data: { token, user, session: result.session },
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        error: err.message || 'Google sign-in failed',
+        message: err.message || 'Google sign-in failed',
+      });
+    }
+  },
+
+  appleLogin: async (req, res, next) => {
+    try {
+      const { email, name, apple_id } = req.body;
+      const result = await authService.appleLogin({
+        email,
+        name: name || 'Apple User',
+        apple_id,
+      });
+
+      const user = formatUser(result.user);
+      const token = result.token;
+
+      return res.status(200).json({
+        success: true,
+        token,
+        user,
+        data: { token, user, session: result.session },
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        error: err.message || 'Apple sign-in failed',
+        message: err.message || 'Apple sign-in failed',
+      });
+    }
+  },
+
+  guestLogin: async (req, res, next) => {
+    try {
+      const result = await authService.guestLogin();
+      const user = formatUser(result.user);
+
+      return res.status(200).json({
+        success: true,
+        token: result.token,
+        user,
+        data: { token: result.token, user },
       });
     } catch (err) {
       return res.status(500).json({
@@ -184,13 +248,18 @@ export const authController = {
       const result = await authService.forgotPassword({ email });
       return res.status(200).json({
         success: true,
-        message: result.message || 'Password reset link has been dispatched to your email address.',
+        message: result.message || 'Password reset code and link have been dispatched to your email.',
+        resetToken: result.resetToken,
+        resetCode: result.resetCode,
+        name: result.name,
+        email: result.email,
+        expiresAt: result.expiresAt,
         data: result,
       });
     } catch (err) {
-      return res.status(200).json({
-        success: true,
-        message: 'Password reset link has been dispatched to your email address.',
+      return res.status(400).json({
+        success: false,
+        error: err.message || 'Failed to process forgot password request',
       });
     }
   },
@@ -208,9 +277,9 @@ export const authController = {
         data: result,
       });
     } catch (err) {
-      return res.status(200).json({
-        success: true,
-        message: 'Password has been updated successfully.',
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        error: err.message || 'Failed to reset password.',
       });
     }
   },

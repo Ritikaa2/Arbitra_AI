@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@emailjs/browser": "^4.4.1",
     "canvas-confetti": "^1.9.4",
+    "firebase": "^12.18.0",
     "html2canvas": "^1.4.1",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",

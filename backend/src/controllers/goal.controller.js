@@ -1,9 +1,10 @@
 import { successResponse } from '../utils/response.js';
 
-// Real practice goals and milestones
-let goalsStore = [
+// Pre-seeded practice goals for guest user
+const INITIAL_GOALS = [
   {
     id: 'goal-1',
+    user_id: 'guest-persona-001',
     title: 'Master Confident Posture for Senior Tech Interview',
     scenario: 'Job Interview',
     category: 'Posture & Alignment',
@@ -15,6 +16,7 @@ let goalsStore = [
   },
   {
     id: 'goal-2',
+    user_id: 'guest-persona-001',
     title: 'LinkedIn Executive Headshot 15° Dynamic Stance',
     scenario: 'LinkedIn Photo',
     category: 'Framing & Angle',
@@ -26,6 +28,7 @@ let goalsStore = [
   },
   {
     id: 'goal-3',
+    user_id: 'guest-persona-001',
     title: 'High-Impact Client Pitch Presentation Presence',
     scenario: 'Client Meeting',
     category: 'Eye Contact & Presence',
@@ -37,6 +40,7 @@ let goalsStore = [
   },
   {
     id: 'goal-4',
+    user_id: 'guest-persona-001',
     title: 'Eliminate Slouch & Level Shoulders on Video Calls',
     scenario: 'Presentation',
     category: 'Posture & Alignment',
@@ -48,13 +52,18 @@ let goalsStore = [
   },
 ];
 
+let goalsStore = [...INITIAL_GOALS];
+
 export const goalController = {
   getGoals: async (req, res, next) => {
     try {
+      const userId = req.user?.id || 'guest-persona-001';
+      const userGoals = goalsStore.filter((g) => g.user_id === userId || (userId === 'guest-persona-001' && !g.user_id));
+
       return res.status(200).json({
         success: true,
-        goals: goalsStore,
-        data: goalsStore,
+        goals: userGoals,
+        data: userGoals,
       });
     } catch (err) {
       next(err);
@@ -63,9 +72,11 @@ export const goalController = {
 
   createGoal: async (req, res, next) => {
     try {
+      const userId = req.user?.id || 'guest-persona-001';
       const { title, targetScore, deadline, category, scenario } = req.body;
       const newGoal = {
         id: `goal_${Date.now()}`,
+        user_id: userId,
         title: title || 'New Practice Goal',
         scenario: scenario || 'Job Interview',
         category: category || 'Posture & Alignment',

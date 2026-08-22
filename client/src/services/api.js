@@ -25,6 +25,24 @@ export const api = {
     return res.json();
   },
 
+  async googleLogin({ email, name, avatar_url, google_id }) {
+    const res = await fetch(`${API_BASE}/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, name, avatar_url, google_id })
+    });
+    return res.json();
+  },
+
+  async appleLogin({ email, name, apple_id }) {
+    const res = await fetch(`${API_BASE}/auth/apple`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, name, apple_id })
+    });
+    return res.json();
+  },
+
   async guestLogin() {
     const res = await fetch(`${API_BASE}/auth/guest-login`, {
       method: 'POST',

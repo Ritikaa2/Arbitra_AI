@@ -3,6 +3,8 @@ import {
   authController,
   signupSchema,
   loginSchema,
+  googleAuthSchema,
+  appleAuthSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
@@ -17,8 +19,10 @@ const router = Router();
 router.post('/signup', authLimiter, validate({ body: signupSchema }), authController.signup);
 router.post('/register', authLimiter, validate({ body: signupSchema }), authController.signup);
 
-// Login & Guest Login
+// Login & Social Logins
 router.post('/login', authLimiter, validate({ body: loginSchema }), authController.login);
+router.post('/google', authController.googleLogin);
+router.post('/apple', authController.appleLogin);
 router.post('/guest-login', authController.guestLogin);
 
 // Email Verification

@@ -75,7 +75,7 @@ export default function DashboardHome({ onStartNewSession, onViewSession, onView
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight font-display">
-            Welcome back, {user?.name ? user.name.split(' ')[0] : 'User'}! 👋
+            Welcome back, {user?.name ? user.name.split(' ')[0] : (user?.email ? user.email.split('@')[0] : 'User')}! 👋
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Ready to practice your presentation, posture, and real-life readiness today?

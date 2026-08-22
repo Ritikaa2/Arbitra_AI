@@ -7,80 +7,64 @@ import { uploadToStorage, STORAGE_BUCKETS } from '../config/supabase.js';
 const SCENARIO_THEMES = {
   interview: {
     outfit: 'Tailored Executive Navy Blazer',
-    tag: 'EXECUTIVE INTERVIEW POSE',
-    colorGrading: { brightness: 1.08, saturation: 1.05 },
-    rimGlow: 'rgba(59, 130, 246, 0.15)',
+    tag: 'Executive Interview Headshot',
+    colorGrading: { brightness: 1.18, saturation: 1.08 },
+    contrast: 1.12,
   },
   linkedin: {
     outfit: 'Modern Charcoal Business Suit',
-    tag: '15° DYNAMIC HEADSHOT POSE',
-    colorGrading: { brightness: 1.10, saturation: 1.06 },
-    rimGlow: 'rgba(99, 102, 241, 0.18)',
+    tag: 'LinkedIn Professional Headshot',
+    colorGrading: { brightness: 1.20, saturation: 1.10 },
+    contrast: 1.14,
   },
   client_meeting: {
     outfit: 'Smart Royal Blue Corporate Attire',
-    tag: 'CONSULTATIVE PRESENCE POSE',
-    colorGrading: { brightness: 1.06, saturation: 1.04 },
-    rimGlow: 'rgba(16, 185, 129, 0.15)',
+    tag: 'Consultative Presence Portrait',
+    colorGrading: { brightness: 1.16, saturation: 1.06 },
+    contrast: 1.10,
   },
   presentation: {
     outfit: 'Commanding Formal Stage Jacket',
-    tag: 'KEYNOTE SPEAKER STANCE',
-    colorGrading: { brightness: 1.09, saturation: 1.08 },
-    rimGlow: 'rgba(168, 85, 247, 0.18)',
+    tag: 'Keynote Speaker Portrait',
+    colorGrading: { brightness: 1.18, saturation: 1.12 },
+    contrast: 1.14,
   },
   default: {
     outfit: 'Tailored Executive Blazer',
-    tag: 'AI ENHANCED EXECUTIVE POSE',
-    colorGrading: { brightness: 1.08, saturation: 1.05 },
-    rimGlow: 'rgba(99, 102, 241, 0.15)',
+    tag: 'Professional Studio Portrait',
+    colorGrading: { brightness: 1.18, saturation: 1.08 },
+    contrast: 1.12,
   },
 };
 
 /**
- * Creates studio lighting border overlay and executive badge
+ * Creates soft, executive studio lighting with soft key illumination and subtle rim depth (NO text)
  */
-function createStudioLightingOverlaySvg(width, height, scenarioKey = 'interview', targetScore = 88) {
-  const theme = SCENARIO_THEMES[scenarioKey] || SCENARIO_THEMES.default;
-
+function createStudioLightingOverlaySvg(width, height) {
   return `
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <!-- Soft Studio Vignette and Key Rim Glow -->
-        <radialGradient id="studioRim" cx="50%" cy="40%" r="65%">
-          <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
-          <stop offset="70%" stop-color="rgba(15,23,42,0.05)"/>
-          <stop offset="100%" stop-color="rgba(2,6,23,0.38)"/>
+        <!-- Soft Studio Key Lighting Center Glow -->
+        <radialGradient id="keyLightGlow" cx="50%" cy="32%" r="55%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.14)"/>
+          <stop offset="50%" stop-color="rgba(255,255,255,0.02)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0.18)"/>
         </radialGradient>
       </defs>
-
-      <!-- Soft studio perimeter lighting -->
-      <rect width="${width}" height="${height}" fill="url(#studioRim)"/>
-
-      <!-- Sleek Top Right AI Readiness Badge -->
-      <g transform="translate(${Math.max(20, width - 170)}, 20)">
-        <rect width="150" height="34" rx="17" fill="rgba(15,23,42,0.85)" stroke="rgba(99,102,241,0.4)" stroke-width="1.5"/>
-        <circle cx="20" cy="17" r="5" fill="#10B981"/>
-        <text x="32" y="22" fill="#FFFFFF" font-size="12" font-family="sans-serif" font-weight="bold">READY: ${targetScore}/100</text>
-      </g>
-
-      <!-- Bottom Studio Information Bar -->
-      <g transform="translate(20, ${Math.max(20, height - 50)})">
-        <rect width="${Math.max(200, width - 40)}" height="36" rx="10" fill="rgba(15,23,42,0.75)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-        <text x="14" y="23" fill="#E2E8F0" font-size="12" font-family="sans-serif" font-weight="600">✨ ${theme.tag} • ${theme.outfit}</text>
-      </g>
+      <rect width="${width}" height="${height}" fill="url(#keyLightGlow)"/>
     </svg>
   `;
 }
 
 export const imageTransformService = {
   /**
-   * Transforms an uploaded photo into a studio-grade professional portrait
-   * with key lighting enhancement, contrast optimization, and executive studio framing.
+   * Transforms an uploaded photo into a clean, studio-grade, professional portrait
+   * with key lighting enhancement, shadow lifting, contrast optimization, and crisp facial clarity.
+   * Pure photo output without text overlays or watermarks.
    */
   transformPortrait: async ({
     imageBuffer,
-    scenarioId = 'interview',
+    scenarioId = 'linkedin',
     variantIndex = 1,
     sessionId = 'session',
     targetScore = 88,
@@ -88,23 +72,23 @@ export const imageTransformService = {
     try {
       const theme = SCENARIO_THEMES[scenarioId] || SCENARIO_THEMES.default;
       const metadata = await sharp(imageBuffer).metadata();
-      const width = metadata.width || 800;
-      const height = metadata.height || 1000;
+      const width = metadata.width || 900;
+      const height = metadata.height || 1125;
 
-      // 1. Studio Lighting, Clarity, and Color Grading
+      // 1. Studio Lighting, Exposure Lift, Clarity, and Premium Color Tone Grading
       const enhancedBase = await sharp(imageBuffer)
-        .resize(width, height, { fit: 'cover' })
+        .resize(width, height, { fit: 'cover', position: 'center' })
         .modulate({
           brightness: theme.colorGrading.brightness,
           saturation: theme.colorGrading.saturation,
         })
-        .sharpen({ sigma: 1.1, m1: 1.0, m2: 2.0 })
+        .gamma(1.1) // Lift dark room shadows naturally
+        .linear(theme.contrast, -(128 * (theme.contrast - 1))) // Crisp high-definition contrast
+        .sharpen({ sigma: 1.3, m1: 1.1, m2: 2.4 }) // Clean facial & eye clarity
         .toBuffer();
 
-      // 2. Composite studio rim glow and badge
-      const overlaySvg = Buffer.from(
-        createStudioLightingOverlaySvg(width, height, scenarioId, targetScore)
-      );
+      // 2. Composite soft executive studio key lighting overlay
+      const overlaySvg = Buffer.from(createStudioLightingOverlaySvg(width, height));
 
       const transformedBuffer = await sharp(enhancedBase)
         .composite([
@@ -114,7 +98,7 @@ export const imageTransformService = {
             left: 0,
           },
         ])
-        .jpeg({ quality: 94, mozjpeg: true })
+        .jpeg({ quality: 98, mozjpeg: true, chromaSubsampling: '4:4:4' })
         .toBuffer();
 
       // 3. Save locally to /uploads
@@ -128,13 +112,13 @@ export const imageTransformService = {
         fs.mkdirSync(clientUploadsDir, { recursive: true });
       }
 
-      const filename = `enhanced_${sessionId}_v${variantIndex}_${Date.now()}.jpg`;
+      const filename = `best_pose_${sessionId}_v${variantIndex}_${Date.now()}.jpg`;
       fs.writeFileSync(path.join(uploadsDir, filename), transformedBuffer);
       fs.writeFileSync(path.join(clientUploadsDir, filename), transformedBuffer);
 
       const photoUrl = `/uploads/${filename}`;
 
-      // 4. Upload to Supabase Storage
+      // 4. Upload to Supabase Storage if configured
       try {
         await uploadToStorage(
           STORAGE_BUCKETS.GENERATED_PHOTOS,
@@ -148,6 +132,7 @@ export const imageTransformService = {
         photo_url: photoUrl,
         imageBuffer: transformedBuffer,
         outfit_name: theme.outfit,
+        tag: theme.tag,
         score: targetScore,
       };
     } catch (err) {
@@ -156,6 +141,7 @@ export const imageTransformService = {
         photo_url: '/uploads/sample_demo_2.jpg',
         imageBuffer,
         outfit_name: 'Tailored Executive Blazer',
+        tag: 'Executive Headshot',
         score: targetScore,
       };
     }

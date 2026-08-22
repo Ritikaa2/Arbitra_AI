@@ -10,7 +10,8 @@ import {
   RotateCcw,
   LayoutDashboard,
   ShieldCheck,
-  TrendingUp
+  TrendingUp,
+  Image as ImageIcon
 } from 'lucide-react';
 
 export default function ProgressReadyStep({ session, latestAttempt, attempt1, onFinishSession, onNewSession }) {
@@ -19,6 +20,7 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
 
   const finalScore = latestAttempt?.overall_score || 84;
   const isReady = finalScore >= 80;
+  const photoUrl = latestAttempt?.photo_url || latestAttempt?.enhanced_photo_url || '/uploads/sample_demo_2.jpg';
 
   // Trigger celebration confetti on mount
   useEffect(() => {
@@ -43,121 +45,32 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
   const circumference = 2 * Math.PI * 45;
   const strokeDashoffset = circumference - (finalScore / 100) * circumference;
 
-  // Generate and Download Branded Photo with AI Coaching Badge using Canvas
-  const handleDownloadBrandedPhoto = () => {
+  // Download Pure Image (ONLY the best pose photo, clean without any card details)
+  const handleDownloadBestPoseImage = async () => {
     setDownloading(true);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 1200;
-    const ctx = canvas.getContext('2d');
-
-    // Background gradient card
-    const grad = ctx.createLinearGradient(0, 0, 1200, 1200);
-    grad.addColorStop(0, '#0F172A');
-    grad.addColorStop(1, '#1E1B4B');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1200, 1200);
-
-    // Header Branding
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 44px sans-serif';
-    ctx.fillText('VocalPersona AI', 70, 90);
-    ctx.fillStyle = '#A78BFA';
-    ctx.font = '600 24px sans-serif';
-    ctx.fillText('VERIFIED PRESENTATION COACHING REPORT', 70, 130);
-
-    // Scenario Title
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '28px sans-serif';
-    ctx.fillText(`Scenario: ${session?.scenario_title || 'Interview Preparation'}`, 70, 175);
-
-    // Draw Photo if available
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      // Draw rounded photo frame
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(70, 220, 680, 850, 32);
-      ctx.clip();
-      ctx.drawImage(img, 70, 220, 680, 850);
-      ctx.restore();
-
-      // Draw Coaching Badge on Top Right
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(790, 220, 340, 850, 32);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(99, 102, 241, 0.3)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      // Readiness Score Circle on Card
-      ctx.fillStyle = '#6366F1';
-      ctx.beginPath();
-      ctx.arc(960, 360, 80, 0, 2 * Math.PI);
-      ctx.fill();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 64px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`${finalScore}`, 960, 375);
-      ctx.font = '20px sans-serif';
-      ctx.fillText('/100 READINESS', 960, 410);
-
-      // Status Tag
-      ctx.fillStyle = '#10B981';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(isReady ? 'READY TO SUCCEED 🎉' : 'ALMOST READY 🚀', 960, 490);
-
-      // Metrics Breakdown on Badge
-      ctx.textAlign = 'left';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillStyle = '#E2E8F0';
-      ctx.fillText('IMPROVEMENTS:', 830, 560);
-
-      ctx.font = '20px sans-serif';
-      let yOffset = 610;
-      improvements.forEach(item => {
-        ctx.fillStyle = '#94A3B8';
-        ctx.fillText(item.label, 830, yOffset);
-        ctx.fillStyle = '#34D399';
-        ctx.fillText(item.delta, 1060, yOffset);
-        yOffset += 45;
-      });
-
-      // Footer Seal
-      ctx.fillStyle = '#64748B';
-      ctx.font = '16px sans-serif';
-      ctx.fillText('Verified by VocalPersona AI Vision & Voice Engine', 830, 980);
-      ctx.fillText(new Date().toLocaleDateString(), 830, 1010);
-
-      // Trigger Download
-      const link = document.createElement('a');
-      link.download = `VocalPersona_Readiness_${Date.now()}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      setDownloading(false);
-    };
-
-    // If image fails or empty, load placeholder
-    img.onerror = () => {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(70, 220, 680, 850);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Session Photo Snapshot', 410, 600);
+    try {
+      // Fetch image blob to trigger clean direct file download
+      const response = await fetch(photoUrl);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
 
       const link = document.createElement('a');
-      link.download = `VocalPersona_Readiness_${Date.now()}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = blobUrl;
+      link.download = `Best_Pose_Portrait_${session?.scenario_id || 'linkedin'}_${Date.now()}.jpg`;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      // Fallback simple link download
+      const link = document.createElement('a');
+      link.href = photoUrl;
+      link.download = `Best_Pose_Portrait_${Date.now()}.jpg`;
+      link.target = '_blank';
+      link.click();
+    } finally {
       setDownloading(false);
-    };
-
-    img.src = latestAttempt?.photo_url || '/uploads/sample_demo_2.jpg';
+    }
   };
 
   return (
@@ -166,22 +79,22 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 text-xs font-bold mb-3">
           <Award className="w-3.5 h-3.5" />
-          <span>Coaching Goal Achieved</span>
+          <span>Best Pose Achieved</span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight font-display">
           {isReady ? "You're Ready! 🎉" : "You're almost ready! 🚀"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1.5">
           {isReady
-            ? "Outstanding transformation. You look confident, sharp, and well-prepared."
+            ? "Outstanding transformation! Your posture, lighting, and attire are ready for LinkedIn."
             : "Keep going, you're doing great. 2 more small improvements and you're good to go."}
         </p>
       </div>
 
-      {/* Main Readiness Card matching wireframe Screen 15 */}
-      <div ref={cardRef} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-xl shadow-slate-200/50">
+      {/* Main Readiness Card */}
+      <div ref={cardRef} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-xl shadow-slate-200/50 space-y-6">
         
-        {/* Score Ring & Badge Banner */}
+        {/* Score Ring & Status */}
         <div className="flex items-center gap-6 pb-6 border-b border-slate-100">
           
           {/* Circular Gauge */}
@@ -221,31 +134,54 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
           {/* Status Message */}
           <div>
             <h3 className="text-lg font-bold text-slate-900 font-display">
-              {isReady ? 'Ready for your Goal! ✨' : 'Almost Ready! 🌟'}
+              {isReady ? 'Optimal Pose & Readiness! ✨' : 'Almost Ready! 🌟'}
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
               {isReady
-                ? 'Your posture, eye connection, and framing reached optimal presentation readiness.'
-                : '2 more small adjustments and you are completely ready to impress.'}
+                ? 'Your posture, head angle, and framing reached peak LinkedIn presentation standards.'
+                : 'Small adjustments made, looking sharp!'}
             </p>
           </div>
 
         </div>
 
-        {/* Improvement Summary List matching wireframe Screen 15 */}
-        <div className="py-6">
-          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
-            Improvement Summary
+        {/* Clean Transformed Photo Preview */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Your Best Pose Portrait:
+            </span>
+            <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+              ✓ Clean High-Res Photo
+            </span>
+          </div>
+
+          <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border-2 border-brand-500/30 shadow-md relative group">
+            <img
+              src={photoUrl}
+              alt="Best Pose Photo"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+              ✨ Score {finalScore}/100
+            </div>
+          </div>
+        </div>
+
+        {/* Improvement Summary List */}
+        <div className="py-2">
+          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+            Key Metric Highlights
           </h4>
 
-          <div className="space-y-2.5">
-            {improvements.map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {improvements.slice(0, 3).map((item, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between text-xs sm:text-sm font-semibold p-2.5 rounded-xl bg-slate-50 border border-slate-100"
+                className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-semibold flex items-center justify-between"
               >
-                <span className="text-slate-700">{item.label}</span>
-                <span className="text-emerald-600 font-bold bg-emerald-100/60 px-2 py-0.5 rounded-md">
+                <span className="text-slate-600">{item.label}</span>
+                <span className="text-emerald-600 font-bold bg-emerald-100/70 px-1.5 py-0.5 rounded">
                   {item.delta}
                 </span>
               </div>
@@ -253,10 +189,10 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
           </div>
         </div>
 
-        {/* Download & Export Section */}
+        {/* Pure Photo Download Action (ONLY image, no report card details) */}
         <div className="pt-2 space-y-3">
           <button
-            onClick={handleDownloadBrandedPhoto}
+            onClick={handleDownloadBestPoseImage}
             disabled={downloading}
             className="w-full py-3.5 rounded-xl gradient-brand text-white font-bold text-sm shadow-md shadow-indigo-500/25 hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
@@ -265,7 +201,7 @@ export default function ProgressReadyStep({ session, latestAttempt, attempt1, on
             ) : (
               <Download className="w-4 h-4" />
             )}
-            <span>Download Photo with Coaching Badge</span>
+            <span>Download Best Pose Photo (High Quality Image)</span>
           </button>
 
           <div className="grid grid-cols-2 gap-2">
