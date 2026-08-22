@@ -96,7 +96,7 @@ export const sendPasswordResetEmail = async ({ to_name, to_email, reset_code, re
     reset_link: reset_link || `${window.location.origin}/?token=${reset_code}`,
     app_name: 'VocalPersona AI',
     expiry_minutes: '15',
-    message: `Your password reset verification code is: ${reset_code}. It is valid for 15 minutes.`,
+    message: `${reset_code}`,
     time: new Date().toLocaleTimeString(),
   };
 
